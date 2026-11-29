@@ -48,7 +48,7 @@ Bài báo nghiên cứu đề xuất phương pháp **STUDD** (*A Student-Teache
 * **Giai đoạn 3:** Milestone 3 (Phản biện lý thuyết) + Lab 2 (Stress test thực nghiệm) ──► Nộp **POSTER CUỐI KỲ (50% điểm)**
   * **Sản phẩm nộp:** File `ID.pptx` (Poster workshop)
 * **Kỷ luật thực nghiệm (5% điểm):** Chất lượng repository GitHub và theo dõi thực nghiệm đầy đủ trên Weights & Biases (W&B)
-  * **W&B:** [STUDD](https://wandb.ai/lgkai-hcmus/STUDD) (Run tổng hợp Lab 1 — 19 bộ × 10 phương pháp: [`kg3far4d`](https://wandb.ai/lgkai-hcmus/STUDD/runs/kg3far4d); Run Lab 2 — Stress Tests Poster: [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx))
+  * **W&B:** [STUDD](https://wandb.ai/lgkai-hcmus/STUDD) (Lab 1 tổng hợp 19 bộ × 10 phương pháp: [`kg3far4d`](https://wandb.ai/lgkai-hcmus/STUDD/runs/kg3far4d); Lab 2 Stress Tests riêng từng thí nghiệm: [`lmakbofe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/lmakbofe) · [`j3cut8xe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/j3cut8xe) · [`9ejkapca`](https://wandb.ai/lgkai-hcmus/STUDD/runs/9ejkapca))
 
 ---
 
@@ -200,16 +200,20 @@ python src/baselines.py
 
 ## 6. Giai đoạn 3: Critical Analysis & Empirical Demonstration (Lab 2 / Poster Cuối kỳ)
 
-Toàn bộ thí nghiệm kiểm chứng phản biện lý thuyết (Lab 2) được cài đặt độc lập tại [experiments/stress_test.py](experiments/stress_test.py), đồng bộ công khai trên Weights & Biases với tag riêng `["lab2-empirics", "stress-test", "poster"]` tại run **[`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx)**, và đóng gói tài nguyên 300 DPI phục vụ thiết kế Poster A2 tại [docs/Canva_Poster_Kit_STUDD.md](docs/Canva_Poster_Kit_STUDD.md) cùng thư mục `results/poster_assets/`.
+Toàn bộ thí nghiệm kiểm chứng phản biện lý thuyết (Lab 2) được cài đặt độc lập tại [experiments/stress_test.py](experiments/stress_test.py), đồng bộ công khai **tách riêng từng thí nghiệm (run-by-run)** trên Weights & Biases với tag `lab2-empirics` / `poster`:
+* **Stress Test 1A (Pure Real Concept Drift):** [`lmakbofe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/lmakbofe)
+* **Stress Test 1B (Virtual Drift Control):** [`j3cut8xe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/j3cut8xe)
+* **Stress Test 2 (5×5 Teacher–Student Ablation trên `InsectsAbrupt`):** [`9ejkapca`](https://wandb.ai/lgkai-hcmus/STUDD/runs/9ejkapca)
+* *(Run tổng hợp Lab 2: [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx))* · Bộ tài nguyên 300 DPI phục vụ thiết kế Poster A2 tại [docs/Canva_Poster_Kit_STUDD.md](docs/Canva_Poster_Kit_STUDD.md) và `results/poster_assets/`.
 
 ### 6.1. Hai hạn chế cốt lõi đưa lên Poster (Lý thuyết ↔ Thực nghiệm)
 1. **Hạn chế 1 — Điểm mù cấu trúc trước *Pure Real Concept Drift* ($P(X)$ cố định, $P(Y \mid X)$ biến đổi):**
    * *Lý thuyết:* Khi $T$ và $S$ đóng băng trong pha giám sát, sai số bắt chước $L_t = \mathbb{I}(T(x_t) \neq S(x_t))$ độc lập hoàn toàn với nhãn thật $Y_t$, nên $\mathbb{E}_{P_t}[L_t] = \int \mathbb{I}(T(x) \neq S(x)) \, dP_t(x)$ bất biến dưới Pure Real Concept Drift.
-   * *Thực nghiệm ([stress1a_pure_real_drift.csv](results/stress_test/stress1a_pure_real_drift.csv), W&B [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx)):* Trên luồng $N=8,000, W=500, X \sim \mathcal{N}(0, I_6)$ cố định (3 seeds `42–44`, cặp `XGB/RF`), xoay siêu phẳng quyết định $\theta \in [0^\circ, 180^\circ]$: `STUDD` kích hoạt **`0.0` cảnh báo** trên mọi góc xoay ($\mathbb{E}[L_t] \approx 0.043$, $\Delta\bar{L} = -0.0005$), Post-Drift Kappa sụp đổ xuống **`-0.829`** (trùng khớp `BL-st`), trong khi `SS` phát hiện ngay và hồi phục về **`+0.641`**.
+   * *Thực nghiệm ([stress1a_pure_real_drift.csv](results/stress_test/stress1a_pure_real_drift.csv), W&B [`lmakbofe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/lmakbofe)):* Trên luồng $N=8,000, W=500, X \sim \mathcal{N}(0, I_6)$ cố định (3 seeds `42–44`, cặp `XGB/RF`), xoay siêu phẳng quyết định $\theta \in [0^\circ, 180^\circ]$: `STUDD` kích hoạt **`0.0` cảnh báo** trên mọi góc xoay ($\mathbb{E}[L_t] \approx 0.043$, $\Delta\bar{L} = -0.0005$), Post-Drift Kappa sụp đổ xuống **`-0.829`** (trùng khớp `BL-st`), trong khi `SS` phát hiện ngay và hồi phục về **`+0.641`**.
    * *Hướng tương lai 1:* **Hybrid Active-Auditing Trigger** (kết hợp lấy mẫu nhãn chủ động ngân sách siêu nhỏ 1–2% gần biên quyết định để kiểm tra trực tiếp $P(Y \mid X)$).
 2. **Hạn chế 2 — *Idempotent Mimicry Trap* & Độ lệch năng lực cặp $T$–$S$:**
    * *Lý thuyết:* Tiêu chí Mục 5.6.2 chọn $S$ thuần túy theo độ khớp validation 70/30 cao nhất dẫn đến nghiệm suy biến $S(x) \equiv T(x) \Rightarrow L_t \equiv 0$ trên các cặp đồng họ tất định/trùng seed, vô hiệu hóa Page–Hinkley ngay cả khi có Covariate Shift mạnh.
-   * *Thực nghiệm ([stress2_ts_matrix_insectsabrupt.csv](results/stress_test/stress2_ts_matrix_insectsabrupt.csv), W&B [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx) & [`yiouyosl`](https://wandb.ai/lgkai-hcmus/STUDD/runs/yiouyosl)):* Ma trận ablation 5×5 trên benchmark thật `InsectsAbrupt` ($N=5,325, W=500$) xác nhận `XGB/XGB` (`ValFidelity=1.000`), `RF/RF same seed` (`1.000`), `NB/NB` (`0.941`) và `DT/DT` (`0.883`) đều đạt **`0` cảnh báo** ($\Delta\text{Kappa}=0.000$), trong khi cặp khác họ **`XGB/RF`** (`ValFidelity=0.932`) đạt **`1` cảnh báo** và **Kappa cao nhất toàn bảng (`0.8031`, `+0.185` so với `XGB/XGB`)**.
+   * *Thực nghiệm ([stress2_ts_matrix_insectsabrupt.csv](results/stress_test/stress2_ts_matrix_insectsabrupt.csv), W&B [`9ejkapca`](https://wandb.ai/lgkai-hcmus/STUDD/runs/9ejkapca) & [`yiouyosl`](https://wandb.ai/lgkai-hcmus/STUDD/runs/yiouyosl)):* Ma trận ablation 5×5 trên benchmark thật `InsectsAbrupt` ($N=5,325, W=500$) xác nhận `XGB/XGB` (`ValFidelity=1.000`), `RF/RF same seed` (`1.000`), `NB/NB` (`0.941`) và `DT/DT` (`0.883`) đều đạt **`0` cảnh báo** ($\Delta\text{Kappa}=0.000$), trong khi cặp khác họ **`XGB/RF`** (`ValFidelity=0.932`) đạt **`1` cảnh báo** và **Kappa cao nhất toàn bảng (`0.8031`, `+0.185` so với `XGB/XGB`)**.
    * *Hướng tương lai 2:* **Diversity-Constrained Student Selection** (ràng buộc chọn $S$ khác họ mô hình với $T$ hoặc áp đặt regularization/subsampling có kiểm soát).
 
 ### 6.2. Hạn chế thứ 3 đã chứng minh (mô tả tại `README.md` theo quy định Lab Book)

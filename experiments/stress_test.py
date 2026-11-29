@@ -656,51 +656,142 @@ def log_to_wandb(
     fig2_path: Path,
     project: str = "STUDD",
     entity: str = "lgkai-hcmus",
-) -> str:
-    """Đồng bộ toàn bộ kết quả Lab 2 lên W&B với tag riêng biệt."""
+) -> Dict[str, str]:
+    """Đồng bộ từng thực nghiệm Lab 2 thành các run W&B riêng biệt (run-by-run + step charts)."""
     import wandb
 
-    run = wandb.init(
+    urls: Dict[str, str] = {}
+
+    # --- Run 1: Stress Test 1A (Pure Real Concept Drift — step = theta_deg) ---
+    run1a = wandb.init(
         project=project,
         entity=entity,
-        name="lab2-poster-stress-tests",
-        tags=["lab2-empirics", "stress-test", "poster"],
+        name="lab2-stress1a-pure-real-drift",
+        tags=["lab2-empirics", "stress-test-1a", "pure-real-drift", "poster"],
         config={
             "lab": "Lab 2 - Empirical Demonstration (Poster)",
-            "stress_test_1a": "Pure Real Concept Drift angle sweep (0..180 deg, 3 seeds, XGB/RF, W=500)",
-            "stress_test_1b": "Virtual Drift control (nuisance shift 0..4.5 sigma, 3 seeds, XGB/RF, W=500)",
-            "stress_test_2": "5x5 Teacher-Student matrix ablation on InsectsAbrupt (W=500, T=42, S=142 + RF/RF 42/42)",
+            "experiment": "Stress Test 1A: Pure Real Concept Drift (P(X) fixed, P(Y|X) rotated)",
+            "n_samples": 8000,
+            "drift_point": 3000,
+            "window_size": 500,
+            "pair": "XGB/RF",
             "seeds": [42, 43, 44],
+            "angles_deg": [0, 30, 60, 90, 120, 150, 180],
         },
+        reinit="finish_previous",
     )
-
-    # Tóm tắt chỉ số chính
-    s180 = df_1a[(df_1a["theta_deg"] == 180) & (df_1a["method"] == "STUDD")]
-    ss180 = df_1a[(df_1a["theta_deg"] == 180) & (df_1a["method"] == "SS")]
-    v45 = df_1b[(df_1b["shift_magnitude"] == 4.5) & (df_1b["method"] == "STUDD")]
-    same_zero = df_2[(df_2["teacher"] == df_2["student"]) & (df_2["num_alarms"] == 0)]
+    agg_1a = (
+        df_1a.groupby(["theta_deg", "method"])
+        .agg(
+            post_kappa=("post_drift_kappa", "mean"),
+            overall_kappa=("overall_kappa", "mean"),
+            alarms=("num_alarms", "mean"),
+            cost=("labeling_cost", "mean"),
+            pre_L=("pre_drift_mimic_loss", "mean"),
+            post_L=("post_drift_mimic_loss", "mean"),
+            delta_L=("delta_mimic_loss", "mean"),
+        )
+        .reset_index()
+    )
+    for theta in sorted(agg_1a["theta_deg"].unique()):
+        step_log: Dict[str, Any] = {"theta_deg": int(theta)}
+        for m in ("STUDD", "SS", "BL-st", "OS"):
+            row = agg_1a[(agg_1a["theta_deg"] == theta) & (agg_1a["method"] == m)].iloc[0]
+            step_log[f"post_kappa/{m}"] = float(row["post_kappa"])
+            step_log[f"alarms/{m}"] = float(row["alarms"])
+            if m == "STUDD":
+                step_log["mimic_loss/pre_drift"] = float(row["pre_L"])
+                step_log["mimic_loss/post_drift"] = float(row["post_L"])
+                step_log["mimic_loss/delta"] = float(row["delta_L"])
+                step_log["true_error_rate/teacher_post"] = float((1.0 - row["post_kappa"]) / 2.0)
+        wandb.log(step_log, step=int(theta))
 
     wandb.log({
-        "stress1a/studd_post_kappa_180deg": float(s180["post_drift_kappa"].mean()),
-        "stress1a/studd_alarms_180deg": float(s180["num_alarms"].mean()),
-        "stress1a/studd_delta_mimic_loss_180deg": float(s180["delta_mimic_loss"].mean()),
-        "stress1a/ss_post_kappa_180deg": float(ss180["post_drift_kappa"].mean()),
-        "stress1a/ss_alarms_180deg": float(ss180["num_alarms"].mean()),
-        "stress1b/studd_false_alarms_4.5sigma": float(v45["num_alarms"].mean()),
-        "stress2/same_family_zero_alarm_count": int(len(same_zero)),
-        "stress2/best_heterogeneous_kappa": float(df_2[df_2["regime"] == "Heterogeneous"]["kappa"].max()),
         "stress1a_table": wandb.Table(dataframe=df_1a),
-        "stress1b_table": wandb.Table(dataframe=df_1b),
-        "stress2_table": wandb.Table(dataframe=df_2),
         "fig_issue1_pure_real_drift": wandb.Image(str(fig1_path)),
+    })
+    urls["stress1a"] = f"https://wandb.ai/{entity}/{project}/runs/{run1a.id}"
+    print(f"[W&B Run 1A] {run1a.id} -> {urls['stress1a']}")
+    run1a.finish()
+
+    # --- Run 2: Stress Test 1B (Virtual Drift Control — step = shift_idx) ---
+    run1b = wandb.init(
+        project=project,
+        entity=entity,
+        name="lab2-stress1b-virtual-drift-control",
+        tags=["lab2-empirics", "stress-test-1b", "virtual-drift", "poster"],
+        config={
+            "lab": "Lab 2 - Empirical Demonstration (Poster)",
+            "experiment": "Stress Test 1B: Boundary-Parallel Covariate Shift (P(Y|X) fixed)",
+            "n_samples": 8000,
+            "drift_point": 3000,
+            "window_size": 500,
+            "pair": "XGB/RF",
+            "seeds": [42, 43, 44],
+            "shifts_sigma": [0.0, 1.5, 3.0, 4.5],
+        },
+        reinit="finish_previous",
+    )
+    agg_1b = (
+        df_1b.groupby(["shift_magnitude", "method"])
+        .agg(
+            post_kappa=("post_drift_kappa", "mean"),
+            alarms=("num_alarms", "mean"),
+            cost=("labeling_cost", "mean"),
+        )
+        .reset_index()
+    )
+    for idx, shift in enumerate(sorted(agg_1b["shift_magnitude"].unique())):
+        step_log = {"shift_sigma": float(shift)}
+        for m in ("STUDD", "SS", "BL-st"):
+            row = agg_1b[(agg_1b["shift_magnitude"] == shift) & (agg_1b["method"] == m)].iloc[0]
+            step_log[f"post_kappa/{m}"] = float(row["post_kappa"])
+            step_log[f"alarms/{m}"] = float(row["alarms"])
+            step_log[f"cost/{m}"] = float(row["cost"])
+        wandb.log(step_log, step=idx)
+
+    wandb.log({"stress1b_table": wandb.Table(dataframe=df_1b)})
+    urls["stress1b"] = f"https://wandb.ai/{entity}/{project}/runs/{run1b.id}"
+    print(f"[W&B Run 1B] {run1b.id} -> {urls['stress1b']}")
+    run1b.finish()
+
+    # --- Run 3: Stress Test 2 (5×5 Teacher–Student Matrix Ablation on InsectsAbrupt) ---
+    run2 = wandb.init(
+        project=project,
+        entity=entity,
+        name="lab2-stress2-ts-matrix-insectsabrupt",
+        tags=["lab2-empirics", "stress-test-2", "mimicry-trap", "poster"],
+        config={
+            "lab": "Lab 2 - Empirical Demonstration (Poster)",
+            "experiment": "Stress Test 2: 5x5 Teacher-Student Matrix Ablation on InsectsAbrupt",
+            "dataset": "InsectsAbrupt",
+            "n_samples": 5325,
+            "window_size": 500,
+            "algorithms": ["RF", "XGB", "DT", "LR", "NB"],
+            "teacher_seed": 42,
+            "student_seed": 142,
+            "extra_same_seed_pair": "RF/RF (42/42)",
+        },
+        reinit="finish_previous",
+    )
+    same_zero = df_2[(df_2["teacher"] == df_2["student"]) & (df_2["num_alarms"] == 0)]
+    best_row = df_2.sort_values("kappa", ascending=False).iloc[0]
+    wandb.log({
+        "summary/best_pair": str(best_row["pair_label"]),
+        "summary/best_kappa": float(best_row["kappa"]),
+        "summary/same_family_zero_alarm_count": int(len(same_zero)),
+        "summary/xgb_xgb_kappa": float(df_2[df_2["pair_label"] == "XGB/XGB"]["kappa"].values[0]),
+        "summary/xgb_rf_kappa": float(df_2[df_2["pair_label"] == "XGB/RF"]["kappa"].values[0]),
+        "summary/dt_dt_kappa": float(df_2[df_2["pair_label"] == "DT/DT"]["kappa"].values[0]),
+        "summary/rf_rf_same_seed_kappa": float(df_2[df_2["pair_label"] == "RF/RF (same seed)"]["kappa"].values[0]),
+        "stress2_table": wandb.Table(dataframe=df_2),
         "fig_issue2_mimicry_trap": wandb.Image(str(fig2_path)),
     })
+    urls["stress2"] = f"https://wandb.ai/{entity}/{project}/runs/{run2.id}"
+    print(f"[W&B Run 2]  {run2.id} -> {urls['stress2']}")
+    run2.finish()
 
-    run_url = str(run.url)
-    run_id = str(run.id)
-    run.finish()
-    print(f"[W&B Logged] Run ID: {run_id} | URL: {run_url}")
-    return run_url
+    return urls
 
 
 def main() -> None:

@@ -5,5 +5,9 @@
   "stress1b_studd_4.5sigma_false_alarms": 0.3333333333333333,
   "stress2_best_pair": "XGB/RF",
   "stress2_best_kappa": 0.8030532815463403,
-  "wandb_url": "https://forge.coreweave.com/wandb/lgkai-hcmus/STUDD/runs/b65abjmx"
+  "wandb_url": {
+    "stress1a": "https://wandb.ai/lgkai-hcmus/STUDD/runs/lmakbofe",
+    "stress1b": "https://wandb.ai/lgkai-hcmus/STUDD/runs/j3cut8xe",
+    "stress2": "https://wandb.ai/lgkai-hcmus/STUDD/runs/9ejkapca"
+  }
 }

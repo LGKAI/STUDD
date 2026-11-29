@@ -70,7 +70,7 @@ Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọ
 * **2. Empirical Demonstration (Chèn ảnh `fig_poster_issue1_pure_real_drift.png`):**
   * **Setup:** $N = 8,000$, $W = 500$, $X_t \sim \mathcal{N}(0, I_6)$ fixed, hyperplane $P(Y \mid X)$ rotated by $\theta \in [0^\circ, 180^\circ]$ at $t = 3,000$ (`XGB/RF`, 3 seeds `42–44`).
   * **Result:** Across all $\theta \in [30^\circ, 180^\circ]$, STUDD fires **`0.0` alarms** with flat $\mathbb{E}[L_t] \approx 0.043$ ($\Delta\bar{L} = -0.0005$). At $\theta = 180^\circ$, Post-Drift Kappa collapses to **`-0.83`** (identical to static `BL-st`), while supervised `SS` detects immediately and recovers to **`+0.64`** (`+1.47` gap).
-  * **Traceability:** *W&B Run `b65abjmx` (tags: `lab2-empirics`, `stress-test`, `poster`).*
+  * **Traceability:** *W&B Run `lmakbofe` (tags: `lab2-empirics`, `stress-test-1a`, `pure-real-drift`, `poster`).*
 
 ---
 
@@ -86,7 +86,7 @@ Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọ
     * **Over-Mimicking Dead Zone:** `XGB/XGB` (`ValFidelity = 1.000`), `RF/RF same seed` (`1.000`), `NB/NB` (`0.941`), `DT/DT` (`0.883`) all fire **`0` alarms** ($\Delta\text{Kappa vs. static} = 0.000$).
     * **Optimal Heterogeneous Zone:** **`XGB/RF`** (`ValFidelity = 0.932`) fires `1` alarm and achieves the **#1 highest Kappa (`0.8031`, `+0.185` over `XGB/XGB`)** — yet Sec. 5.6.2 rejects it in favor of `XGB/XGB`!
     * **Cross-Dataset Evidence (*W&B `yiouyosl`*):** Separating `RF/RF` seed (`42/42 → 42/142`) rescues `InsectsAbrupt` (`0.577 → 0.779`), but deterministic `DT/DT` (`Poker`, `0.296` vs. `SS 0.766`) and `XGB/XGB` (`Arabic`) remain trapped at `0` alarms.
-  * **Traceability:** *W&B Runs `b65abjmx` (Lab 2 matrix) & `yiouyosl` (Lab 1–2 seed ablation).*
+  * **Traceability:** *W&B Runs `9ejkapca` (Lab 2 matrix, tag `lab2-empirics`) & `yiouyosl` (Lab 1–2 seed ablation).*
 
 ---
 
@@ -104,7 +104,7 @@ Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọ
 * **Trái:** Chèn `qr_github_repo.png` + chữ: `GitHub Repo: github.com/LGKAI/STUDD`
 * **Giữa:**
   > *Additional Proven Weakness (#3 — Page–Hinkley `max(0)` clamp & `W=2000` vs. `W=1000` protocol sensitivity, W&B `yiouyosl`) is documented with full evidence in the repository `README.md`.*
-* **Phải:** Chèn `qr_wandb_project.png` + chữ: `W&B Runs: wandb.ai/lgkai-hcmus/STUDD (Lab 2: b65abjmx)`
+* **Phải:** Chèn `qr_wandb_project.png` + chữ: `W&B Lab 2: lmakbofe · j3cut8xe · 9ejkapca (lgkai-hcmus/STUDD)`
 
 ---
 
