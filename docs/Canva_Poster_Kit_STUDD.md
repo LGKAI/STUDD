@@ -25,14 +25,14 @@ Tài liệu này gom **đầy đủ 100% tài nguyên (hình 300 DPI, bảng mà
 
 ## 2. Danh sách 6 file ảnh 300 DPI cần Upload lên Canva
 
-Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọn cả 6 file kéo thả vào tab **Uploads** của Canva:
+Sơ đồ, biểu đồ điểm mạnh và QR nằm trong `results/poster_assets/`. Hai hình Lab 2 ở dòng 3–4 có bản cập nhật được tạo trong `results/stress_test_v2/figures/` khi chạy `python experiments/stress_test.py`. Các hình cùng tên trong `results/poster_assets/` lưu phiên bản của các run lịch sử.
 
 | # | Tên file (300 DPI PNG) | Vị trí đặt trên Poster |
 | :---: | :--- | :--- |
 | 1 | `fig_poster_architecture.png` | **Khối 1 (Trái):** Sơ đồ 4 bước STUDD + chỉ điểm 2 điểm yếu |
 | 2 | `fig_poster_strengths.png` | **Khối 1 (Phải):** Biểu đồ #1 Labeling Efficiency (19 datasets) |
 | 3 | `fig_poster_issue1_pure_real_drift.png` | **Cột Trái (Vấn đề 1):** Degradation Curve + Surrogate Invariance |
-| 4 | `fig_poster_issue2_mimicry_trap.png` | **Cột Phải (Vấn đề 2):** Heatmap 5×5 `T×S` + Scatter Dead Zone |
+| 4 | `fig_poster_issue2_mimicry_trap.png` | **Cột Phải (Vấn đề 2):** Heatmap 5×5 `T×S` + scatter fidelity / Kappa |
 | 5 | `qr_github_repo.png` | **Footer (Trái):** QR dẫn tới `https://github.com/LGKAI/STUDD` |
 | 6 | `qr_wandb_project.png` | **Footer (Phải):** QR dẫn tới `https://wandb.ai/lgkai-hcmus/STUDD` |
 
@@ -64,12 +64,13 @@ Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọ
   > **Weakness 1: Structural Blind Spot to Pure Real Concept Drift**
 * **1. Theoretical Critique (Hidden Assumption & Surrogate Objective):**
   * STUDD advertises unsupervised *Concept Drift* detection ($P(X, Y) = P(X)P(Y \mid X)$), yet its surrogate objective monitors mimicry loss $L_t = \mathbb{I}(T(x_t) \neq S(x_t))$ with **both $T$ and $S$ frozen**.
-  * Because $L_t$ depends **only on $x_t$** and is completely independent of $Y_t$:
+  * With both models frozen, $L_t$ depends only on $x_t$:
     $$\mathbb{E}_{P_t}[L_t] = \int \mathbb{I}(T(x) \neq S(x)) \, dP_t(x)$$
-  * Under **Pure Real Concept Drift** ($P_1(X) = P_0(X)$, $P_1(Y \mid X) \neq P_0(Y \mid X)$), $\Delta\mathbb{E}[L_t] = 0$ identically $\Rightarrow$ Page–Hinkley is **mathematically blind**. STUDD is a *boundary covariate-shift detector*, not a general real-drift detector.
+  * With unchanged $P(X)$, a change in $P(Y \mid X)$ alone leaves the distribution of $L_t$ unchanged while both models are frozen. Page–Hinkley receives no signal from that change.
 * **2. Empirical Demonstration (Chèn ảnh `fig_poster_issue1_pure_real_drift.png`):**
   * **Setup:** $N = 8,000$, $W = 500$, $X_t \sim \mathcal{N}(0, I_6)$ fixed, hyperplane $P(Y \mid X)$ rotated by $\theta \in [0^\circ, 180^\circ]$ at $t = 3,000$ (`XGB/RF`, 3 seeds `42–44`).
-  * **Result:** Across all $\theta \in [30^\circ, 180^\circ]$, STUDD fires **`0.0` alarms** with flat $\mathbb{E}[L_t] \approx 0.043$ ($\Delta\bar{L} = -0.0005$). At $\theta = 180^\circ$, Post-Drift Kappa collapses to **`-0.83`** (identical to static `BL-st`), while supervised `SS` detects immediately and recovers to **`+0.64`** (`+1.47` gap).
+  * **Result:** STUDD fired **0 alarms** across the tested angles and seeds. At $\theta = 180^\circ$, post-drift Kappa was **−0.829** for both STUDD and the static baseline, versus **+0.641** for supervised Page–Hinkley with post-alarm retraining.
+  * **Virtual drift control:** At a 4.5σ input shift, STUDD averaged **0.333 alarms per run**, with $P(Y \mid X)$ held fixed. Report these as alarms under virtual drift. *W&B run `j3cut8xe`.*
   * **Traceability:** *W&B Run `lmakbofe` (tags: `lab2-empirics`, `stress-test-1a`, `pure-real-drift`, `poster`).*
 
 ---
@@ -80,11 +81,11 @@ Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọ
 * **1. Theoretical Critique (Degenerate Surrogate Solution):**
   * STUDD requires $S$ to match $T$ *in-distribution* ($L_t \approx 0$) yet **disagree** with $T$ *out-of-distribution* when drift occurs.
   * However, **Sec. 5.6.2** selects $S$ solely by maximizing 70/30 validation mimicry Kappa.
-  * **Failure Mode:** Deterministic/same-family pairs (`XGB/XGB`, `DT/DT`, `NB/NB`, or same-seed `RF/RF`) yield a degenerate solution $S(x) \equiv T(x)$ everywhere $\Rightarrow L_t \equiv 0$ **even under strong covariate shift**, permanently disabling Page–Hinkley.
+  * **Failure mode:** If both models predict the same class throughout monitoring, $L_t=0$ throughout and Page–Hinkley receives a constant signal. High validation fidelity alone cannot establish whether a pair will disagree after drift.
 * **2. Empirical Demonstration (Chèn ảnh `fig_poster_issue2_mimicry_trap.png`):**
   * **5×5 Ablation on Real Benchmark (`InsectsAbrupt`, $N=5,325, W=500$):**
-    * **Over-Mimicking Dead Zone:** `XGB/XGB` (`ValFidelity = 1.000`), `RF/RF same seed` (`1.000`), `NB/NB` (`0.941`), `DT/DT` (`0.883`) all fire **`0` alarms** ($\Delta\text{Kappa vs. static} = 0.000$).
-    * **Optimal Heterogeneous Zone:** **`XGB/RF`** (`ValFidelity = 0.932`) fires `1` alarm and achieves the **#1 highest Kappa (`0.8031`, `+0.185` over `XGB/XGB`)** — yet Sec. 5.6.2 rejects it in favor of `XGB/XGB`!
+    * `XGB/XGB` and same-seed `RF/RF` had **zero online disagreement and zero alarms** on this stream. `DT/DT` and `NB/NB` had nonzero disagreement and zero alarms.
+    * For the same XGB teacher, the validation criterion favored XGB over RF (1.000 vs. 0.932). **`XGB/RF`** fired one alarm and achieved the highest stream Kappa in this run (**0.8031**, vs. **0.6179** for `XGB/XGB`).
     * **Cross-Dataset Evidence (*W&B `yiouyosl`*):** Separating `RF/RF` seed (`42/42 → 42/142`) rescues `InsectsAbrupt` (`0.577 → 0.779`), but deterministic `DT/DT` (`Poker`, `0.296` vs. `SS 0.766`) and `XGB/XGB` (`Arabic`) remain trapped at `0` alarms.
   * **Traceability:** *W&B Runs `9ejkapca` (Lab 2 matrix, tag `lab2-empirics`) & `yiouyosl` (Lab 1–2 seed ablation).*
 
@@ -92,11 +93,13 @@ Toàn bộ nằm trong thư mục `results/poster_assets/` — chỉ cần chọ
 
 ### KHỐI 3: FUTURE DIRECTIONS (14% chiều cao, 2 cột xanh lá `#F0FDF4`, viền `#15803D`)
 * **Trái (Giải quyết Weakness 1):**
-  > **Direction 1: Hybrid Active-Auditing Trigger**  
+  > **Direction 1: Hybrid Active-Auditing Trigger**
+  >
   > Pair STUDD's unsupervised stream monitor with a tiny fixed-budget active label audit (e.g., querying `1–2%` of near-boundary/uncertain samples) to directly track true error on $P(Y \mid X)$ even when $P(X)$ is stationary.
 * **Phải (Giải quyết Weakness 2):**
-  > **Direction 2: Diversity-Constrained Student Selection**  
-  > Replace pure fidelity maximization (Sec. 5.6.2) with a **heterogeneous family constraint** ($S \notin \text{family}(T)$, e.g., `XGB/RF`) or controlled regularization/subsampling so $S$ preserves in-distribution fidelity while guaranteeing out-of-distribution disagreement $> 0$.
+  > **Direction 2: Diversity-Constrained Student Selection**
+  >
+  > Test whether allowing only different model families or using controlled subsampling preserves validation fidelity and improves detection on held-out drift scenarios.
 
 ---
 

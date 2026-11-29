@@ -4,10 +4,9 @@ Hai thực nghiệm kiểm chứng trực tiếp 2 hạn chế lý thuyết cố
     1. Stress Test 1 — Điểm mù trước Pure Real Concept Drift & Đối chứng Virtual Drift:
        - 1A (Assumption-violating data): Giữ nguyên 100% phân phối đầu vào P(X) = N(0, I_6),
          xoay siêu phẳng quyết định P(Y|X) theo góc θ ∈ {0°, 30°, 60°, 90°, 120°, 150°, 180°}.
-         Chứng minh E[L_t] bất biến -> STUDD mù hoàn toàn (0 cảnh báo), Kappa sụp đổ như BL-st,
-         trong khi SS phát hiện ngay và hồi phục.
+         Đo Kappa, sai số dự đoán, độ bất đồng và độ trễ cảnh báo của các phương pháp.
        - 1B (Virtual Drift Control): Giữ nguyên P(Y|X), dịch chuyển P(X) trên các chiều nhiễu
-         trực giao -> chứng minh STUDD phát báo động giả tốn nhãn dù hiệu năng không giảm.
+         trực giao và đo phản ứng của các detector với dịch chuyển đầu vào.
 
     2. Stress Test 2 — Idempotent Mimicry Trap & Độ lệch năng lực cặp Teacher–Student:
        - Chạy ma trận 5×5 cặp Teacher × Student thuộc {RF, XGB, DT, LR, NB} (T=42, S=142)
@@ -19,7 +18,7 @@ Hai thực nghiệm kiểm chứng trực tiếp 2 hạn chế lý thuyết cố
           (ii) Vùng tối ưu Heterogeneous (XGB/RF, RF/XGB)
          (iii) Vùng lệch năng lực (Capacity Mismatch: RF/LR, XGB/NB).
 
-Chạy cục bộ (không cần mạng):
+Chạy với InsectsAbrupt từ Hugging Face (hoặc bản cache của nguồn này):
     .venv/bin/python experiments/stress_test.py
 
 Chạy và đồng bộ lên Weights & Biases (tag riêng cho Lab 2):
@@ -28,7 +27,6 @@ Chạy và đồng bộ lên Weights & Biases (tag riêng cho Lab 2):
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -48,20 +46,16 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.baselines import (
     evaluate_output_ks,
-    evaluate_periodic_retrain_baseline,
     evaluate_static_baseline,
     evaluate_supervised_pht,
 )
 from src.detector import PageHinkley
+from src.data_loader import load_benchmark_stream
 from src.studd import STUDD, create_learner
 from sklearn.base import clone
 
 
-RESULTS_DIR = PROJECT_ROOT / "results" / "stress_test"
-ASSETS_DIR = PROJECT_ROOT / "results" / "poster_assets"
-INSECTS_ABRUPT_CSV = (
-    PROJECT_ROOT / "data" / "dataset_huggingface" / "InsectsAbrupt" / "InsectsAbrupt.csv"
-)
+RESULTS_DIR = PROJECT_ROOT / "results" / "stress_test_v2"
 
 # Bảng màu học thuật nhất quán cho toàn bộ Poster
 COLORS = {
@@ -171,7 +165,9 @@ def evaluate_supervised_pht_post_alarm(
         "method": "SS-PostAdapt",
         "kappa": 0.0 if np.isnan(kappa) else kappa,
         "num_alarms": len(alarms),
-        "labeling_cost": float(((1 + len(alarms)) * W) / n_total),
+        "alarm_indices": alarms,
+        # SS dùng mọi nhãn: W mẫu khởi tạo, sau đó giám sát hoặc thu nhãn để thích nghi.
+        "labeling_cost": 1.0,
         "y_true_online": y_true_online,
         "y_pred_online": y_pred_online,
     }
@@ -236,13 +232,18 @@ def run_stress_test_1(
                 post_kappa = float(cohen_kappa_score(y_true_post, y_pred_post))
                 if np.isnan(post_kappa):
                     post_kappa = 0.0
+                first_post_alarm = next((t for t in res["alarm_indices"] if t >= drift_point), None)
                 rows_1a.append({
                     "theta_deg": theta,
                     "seed": seed,
                     "method": method_name,
                     "overall_kappa": res["kappa"],
                     "post_drift_kappa": post_kappa,
+                    "post_drift_error_rate": float(np.mean(y_true_post != y_pred_post)),
                     "num_alarms": res["num_alarms"],
+                    "first_post_drift_alarm_delay": (
+                        first_post_alarm - drift_point if first_post_alarm is not None and theta != 0 else np.nan
+                    ),
                     "labeling_cost": res["labeling_cost"],
                     "pre_drift_mimic_loss": pre_mimic if method_name == "STUDD" else np.nan,
                     "post_drift_mimic_loss": post_mimic if method_name == "STUDD" else np.nan,
@@ -306,7 +307,8 @@ def run_stress_test_1(
                     "overall_kappa": res["kappa"],
                     "post_drift_kappa": post_kappa,
                     "num_alarms": res["num_alarms"],
-                    "labeling_cost": res["labeling_cost"],
+                    # SS here monitors every online label (l_access=1, l_delay=0).
+                    "labeling_cost": 1.0 if method_name == "SS" else res["labeling_cost"],
                     "pre_drift_mimic_loss": pre_mimic if method_name == "STUDD" else np.nan,
                     "post_drift_mimic_loss": post_mimic if method_name == "STUDD" else np.nan,
                 })
@@ -324,19 +326,13 @@ def run_stress_test_1(
     return df_1a, df_1b
 
 
-def load_insects_abrupt_local() -> Tuple[np.ndarray, np.ndarray]:
-    """Nạp trực tiếp benchmark thật InsectsAbrupt (N=5,325) từ snapshot cục bộ."""
-    df = pd.read_csv(INSECTS_ABRUPT_CSV, low_memory=False)
-    X = df.iloc[:, :-1].to_numpy(dtype=np.float32)
-    _, y = np.unique(df.iloc[:, -1].to_numpy(), return_inverse=True)
-    return X, y.astype(np.int64)
-
-
 def run_stress_test_2(window_size: int = 500) -> pd.DataFrame:
     """Chạy Stress Test 2: Ma trận 5×5 cặp Teacher–Student trên InsectsAbrupt."""
     print("\n=== STRESS TEST 2: MA TRẬN ABLATION 5×5 TEACHER–STUDENT TRÊN INSECTSABRUPT ===")
-    X, y = load_insects_abrupt_local()
-    print(f"  Loaded InsectsAbrupt: shape={X.shape}, classes={len(np.unique(y))}, W={window_size}")
+    X, y, meta = load_benchmark_stream(
+        "InsectsAbrupt", max_samples=None, normalize=False, source_mode="hosted",
+    )
+    print(f"  InsectsAbrupt: {meta['source']}, shape={X.shape}, classes={meta['n_classes']}, W={window_size}")
 
     algos = ("RF", "XGB", "DT", "LR", "NB")
     split_idx = int(window_size * 0.7)
@@ -416,7 +412,7 @@ def run_stress_test_2(window_size: int = 500) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path) -> None:
+def plot_issue1_figure(df_1a: pd.DataFrame, out_path: Path) -> None:
     """Vẽ biểu đồ 300 DPI cho Vấn đề 1 (Pure Real Drift Degradation Curve + Virtual Drift Control)."""
     plt.rcParams.update({
         "font.family": "sans-serif",
@@ -466,7 +462,7 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
     studd_180 = agg[(agg["method"] == "STUDD") & (agg["theta_deg"] == 180)].iloc[0]
     ss_180 = agg[(agg["method"] == "SS") & (agg["theta_deg"] == 180)].iloc[0]
     ax1.annotate(
-        f"STUDD: 0 alarms (ΔE[L_t] = -0.0005)\nPost-Kappa = {studd_180['kappa_mean']:+.2f}\n(Identical to static BL-st!)",
+        f"STUDD: {studd_180['alarms_mean']:g} alarms per run\nPost-Kappa = {studd_180['kappa_mean']:+.2f}",
         xy=(150, agg[(agg["method"] == "STUDD") & (agg["theta_deg"] == 150)]["kappa_mean"].values[0]),
         xytext=(104, -0.16),
         fontsize=8.8, fontweight="bold", color=COLORS["STUDD"],
@@ -474,7 +470,7 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
         arrowprops=dict(arrowstyle="->", color=COLORS["STUDD"], lw=1.5),
     )
     ax1.annotate(
-        f"SS detects & recovers\n(Post-Kappa = {ss_180['kappa_mean']:+.2f})",
+        f"Supervised PH with post-alarm retraining\nPost-Kappa = {ss_180['kappa_mean']:+.2f}",
         xy=(180, ss_180["kappa_mean"]),
         xytext=(92, 0.34),
         fontsize=9.0, fontweight="bold", color=COLORS["SS"],
@@ -490,23 +486,20 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
     ax1.grid(True, linestyle="--", alpha=0.4)
     ax1.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.95, fontsize=8.6)
 
-    # --- Panel B: Mathematical Invariance Proof — E[L_t] Flat vs. True Error Exploding ---
+    # Panel B: measured prediction error and mimicry loss.
     studd_sub = (
         df_1a[df_1a["method"] == "STUDD"]
         .groupby("theta_deg")
         .agg(
             pre_L=("pre_drift_mimic_loss", "mean"),
             post_L=("post_drift_mimic_loss", "mean"),
-            post_kappa=("post_drift_kappa", "mean"),
+            post_error=("post_drift_error_rate", "mean"),
         )
         .reset_index()
         .sort_values("theta_deg")
     )
-    # True post-drift error rate ≈ (1 - post_kappa) / 2 for balanced binary classes
-    est_true_err = (1.0 - studd_sub["post_kappa"]) / 2.0
-
     ax2.plot(
-        studd_sub["theta_deg"], est_true_err,
+        studd_sub["theta_deg"], studd_sub["post_error"],
         color=COLORS["SS"], marker="o", lw=2.6, markersize=6.5,
         label="Teacher True Error Rate (Post-Drift)",
     )
@@ -522,7 +515,7 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
     )
 
     ax2.annotate(
-        f"E[L_t] stays flat ≈ {studd_sub['post_L'].mean():.3f}\n(ΔL = -0.0005 => PH cannot fire)",
+        f"Mean mimicry loss ≈ {studd_sub['post_L'].mean():.3f}\nPost − pre = {(studd_sub['post_L'] - studd_sub['pre_L']).mean():+.4f}",
         xy=(120, studd_sub["post_L"].mean()),
         xytext=(54, 0.23),
         fontsize=8.7, fontweight="bold", color=COLORS["STUDD"],
@@ -589,13 +582,6 @@ def plot_issue2_figure(df_2: pd.DataFrame, out_path: Path) -> None:
         "Same-Family (Diff Seed)": {"color": COLORS["OS"], "marker": "s", "s": 100, "label": "Same-Family (T=S, diff seed)"},
         "Same-Family (Same Seed)": {"color": COLORS["STUDD"], "marker": "X", "s": 140, "label": "Same-Family (T=S, same seed 42/42)"},
     }
-
-    # Tô vùng Dead Zone (Val Fidelity > 0.94 & 0 alarms)
-    ax2.axvspan(0.935, 1.015, color="#FEE2E2", alpha=0.55, zorder=1)
-    ax2.text(
-        0.975, 0.405, "Over-Mimicking\nDead Zone\n(0 alarms)",
-        ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=COLORS["STUDD"],
-    )
 
     for reg, st in regime_style.items():
         sub = df_2[df_2["regime"] == reg]
@@ -687,6 +673,8 @@ def log_to_wandb(
             overall_kappa=("overall_kappa", "mean"),
             alarms=("num_alarms", "mean"),
             cost=("labeling_cost", "mean"),
+            post_error=("post_drift_error_rate", "mean"),
+            first_alarm_delay=("first_post_drift_alarm_delay", "mean"),
             pre_L=("pre_drift_mimic_loss", "mean"),
             post_L=("post_drift_mimic_loss", "mean"),
             delta_L=("delta_mimic_loss", "mean"),
@@ -699,11 +687,14 @@ def log_to_wandb(
             row = agg_1a[(agg_1a["theta_deg"] == theta) & (agg_1a["method"] == m)].iloc[0]
             step_log[f"post_kappa/{m}"] = float(row["post_kappa"])
             step_log[f"alarms/{m}"] = float(row["alarms"])
+            step_log[f"cost/{m}"] = float(row["cost"])
+            if pd.notna(row["first_alarm_delay"]):
+                step_log[f"first_post_drift_alarm_delay/{m}"] = float(row["first_alarm_delay"])
             if m == "STUDD":
                 step_log["mimic_loss/pre_drift"] = float(row["pre_L"])
                 step_log["mimic_loss/post_drift"] = float(row["post_L"])
                 step_log["mimic_loss/delta"] = float(row["delta_L"])
-                step_log["true_error_rate/teacher_post"] = float((1.0 - row["post_kappa"]) / 2.0)
+                step_log["true_error_rate/teacher_post"] = float(row["post_error"])
         wandb.log(step_log, step=int(theta))
 
     wandb.log({
@@ -765,6 +756,7 @@ def log_to_wandb(
             "lab": "Lab 2 - Empirical Demonstration (Poster)",
             "experiment": "Stress Test 2: 5x5 Teacher-Student Matrix Ablation on InsectsAbrupt",
             "dataset": "InsectsAbrupt",
+            "dataset_source": "Hugging Face (pinned revision in data/hosted_sources.json)",
             "n_samples": 5325,
             "window_size": 500,
             "algorithms": ["RF", "XGB", "DT", "LR", "NB"],
@@ -796,34 +788,38 @@ def log_to_wandb(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Chạy Lab 2 Stress Tests cho Poster STUDD")
-    parser.add_argument("--wandb", action="store_true", help="Đồng bộ kết quả lên W&B (tag lab2-empirics)")
-    parser.add_argument("--plot-only", action="store_true", help="Chỉ vẽ lại biểu đồ từ CSV đã lưu")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--wandb", action="store_true", help="Đồng bộ kết quả lên W&B (tag lab2-empirics)")
+    modes.add_argument("--plot-only", action="store_true", help="Chỉ vẽ lại biểu đồ từ CSV v2 đã lưu")
+    parser.add_argument("--output-dir", type=Path, default=RESULTS_DIR, help="Thư mục kết quả Lab 2 v2")
     args = parser.parse_args()
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    output_dir = args.output_dir
+    assets_dir = output_dir / "figures"
+    assets_dir.mkdir(parents=True, exist_ok=True)
 
     if args.plot_only:
-        df_1a = pd.read_csv(RESULTS_DIR / "stress1a_pure_real_drift.csv")
-        df_1b = pd.read_csv(RESULTS_DIR / "stress1b_virtual_drift_control.csv")
-        df_2 = pd.read_csv(RESULTS_DIR / "stress2_ts_matrix_insectsabrupt.csv")
+        df_1a = pd.read_csv(output_dir / "stress1a_pure_real_drift.csv")
+        df_2 = pd.read_csv(output_dir / "stress2_ts_matrix_insectsabrupt.csv")
     else:
         df_1a, df_1b = run_stress_test_1()
         df_2 = run_stress_test_2()
-        df_1a.to_csv(RESULTS_DIR / "stress1a_pure_real_drift.csv", index=False)
-        df_1b.to_csv(RESULTS_DIR / "stress1b_virtual_drift_control.csv", index=False)
-        df_2.to_csv(RESULTS_DIR / "stress2_ts_matrix_insectsabrupt.csv", index=False)
+        df_1a.to_csv(output_dir / "stress1a_pure_real_drift.csv", index=False)
+        df_1b.to_csv(output_dir / "stress1b_virtual_drift_control.csv", index=False)
+        df_2.to_csv(output_dir / "stress2_ts_matrix_insectsabrupt.csv", index=False)
 
-    fig1_path = ASSETS_DIR / "fig_poster_issue1_pure_real_drift.png"
-    fig2_path = ASSETS_DIR / "fig_poster_issue2_mimicry_trap.png"
-    plot_issue1_figure(df_1a, df_1b, fig1_path)
+    fig1_path = assets_dir / "fig_poster_issue1_pure_real_drift.png"
+    fig2_path = assets_dir / "fig_poster_issue2_mimicry_trap.png"
+    plot_issue1_figure(df_1a, fig1_path)
     plot_issue2_figure(df_2, fig2_path)
+    if args.plot_only:
+        return
 
     summary = {
         "stress1a_studd_180deg_post_kappa": float(df_1a[(df_1a["theta_deg"] == 180) & (df_1a["method"] == "STUDD")]["post_drift_kappa"].mean()),
         "stress1a_studd_180deg_alarms": float(df_1a[(df_1a["theta_deg"] == 180) & (df_1a["method"] == "STUDD")]["num_alarms"].mean()),
         "stress1a_ss_180deg_post_kappa": float(df_1a[(df_1a["theta_deg"] == 180) & (df_1a["method"] == "SS")]["post_drift_kappa"].mean()),
-        "stress1b_studd_4.5sigma_false_alarms": float(df_1b[(df_1b["shift_magnitude"] == 4.5) & (df_1b["method"] == "STUDD")]["num_alarms"].mean()),
+        "stress1b_studd_4.5sigma_mean_alarms": float(df_1b[(df_1b["shift_magnitude"] == 4.5) & (df_1b["method"] == "STUDD")]["num_alarms"].mean()),
         "stress2_best_pair": df_2.sort_values("kappa", ascending=False).iloc[0]["pair_label"],
         "stress2_best_kappa": float(df_2["kappa"].max()),
         "wandb_url": None,
@@ -832,7 +828,7 @@ def main() -> None:
     if args.wandb:
         summary["wandb_url"] = log_to_wandb(df_1a, df_1b, df_2, fig1_path, fig2_path)
 
-    with open(RESULTS_DIR / "stress_test_summary.json", "w", encoding="utf-8") as f:
+    with (output_dir / "stress_test_summary.json").open("w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
 
     print("\n=== HOÀN TẤT LAB 2 STRESS TESTS ===")
