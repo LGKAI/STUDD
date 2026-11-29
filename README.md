@@ -48,7 +48,7 @@ Bài báo nghiên cứu đề xuất phương pháp **STUDD** (*A Student-Teache
 * **Giai đoạn 3:** Milestone 3 (Phản biện lý thuyết) + Lab 2 (Stress test thực nghiệm) ──► Nộp **POSTER CUỐI KỲ (50% điểm)**
   * **Sản phẩm nộp:** File `ID.pptx` (Poster workshop)
 * **Kỷ luật thực nghiệm (5% điểm):** Chất lượng repository GitHub và theo dõi thực nghiệm đầy đủ trên Weights & Biases (W&B)
-  * **W&B:** [STUDD](https://wandb.ai/lgkai-hcmus/STUDD) (Run tổng hợp 19 bộ × 10 phương pháp: [`kg3far4d`](https://wandb.ai/lgkai-hcmus/STUDD/runs/kg3far4d))
+  * **W&B:** [STUDD](https://wandb.ai/lgkai-hcmus/STUDD) (Run tổng hợp Lab 1 — 19 bộ × 10 phương pháp: [`kg3far4d`](https://wandb.ai/lgkai-hcmus/STUDD/runs/kg3far4d); Run Lab 2 — Stress Tests Poster: [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx))
 
 ---
 
@@ -197,6 +197,35 @@ python src/baselines.py
 [Report chung](results/README.md) đối chiếu Kappa và chi phí nhãn của STUDD trên 19 bộ với Bảng 3–4. [CSV tổng hợp](results/studd_19datasets_summary.csv) lưu đủ 10 phương pháp mỗi bộ cùng nguồn và cấu hình tương ứng, đi kèm [Biểu đồ Average Rank 19 bộ](results/fig_19datasets_rank_plot.png) tái hiện Hình 10 của bài báo. Tái tạo báo cáo tích hợp và biểu đồ Hình 10 từ các kết quả đã ghi nhận bằng `python experiments/aggregate_studd_results.py` và `python experiments/plot_19datasets_rank.py`.
 
 > **Lưu ý về độ lệch chính (Deviation Analysis):** Phân tích độ lệch chi tiết trên cả 19 bộ dữ liệu của cả 3 thành viên (**Khoa, Khánh, Đạt**) được tổng hợp đầy đủ tại [results/README.md](results/README.md) (cùng báo cáo chi tiết của [Khoa](results/khoa/README.md) và [Khánh](results/khanh/khanh-7datasets.md)). Một số nguyên nhân sai khác tiêu biểu so với Bảng 3–4 của bài báo gồm: (1) khác biệt cỡ cửa sổ giữa văn bản Mục 5.7 (`W = 2000`) và mã nguồn gốc `vcerqueira/studd` (`W = 1000` cho các luồng lớn, khớp tỷ lệ `BL-st = 1000 / N` trong Bảng 4); (2) trên `Poker` (`DT/DT`), do `DT` ghi nhớ tốt cửa sổ $W=2000$, thống kê Page-Hinkley cực đại chưa vượt ngưỡng mặc định $\lambda=50$ nên không kích hoạt báo động; (3) khác biệt số đặc trưng upstream (như `Keystroke`, `Arabic`), xử lý reset cửa sổ của `OF`/`FF` và phiên bản `scikit-learn` / `xgboost` mới. Dữ liệu riêng 6 bộ của Đạt cũng được lưu trong [results/dat_6datasets_summary.csv](results/dat_6datasets_summary.csv) và [results/dat_6datasets_alarm_summary.csv](results/dat_6datasets_alarm_summary.csv).
+
+## 6. Giai đoạn 3: Critical Analysis & Empirical Demonstration (Lab 2 / Poster Cuối kỳ)
+
+Toàn bộ thí nghiệm kiểm chứng phản biện lý thuyết (Lab 2) được cài đặt độc lập tại [experiments/stress_test.py](experiments/stress_test.py), đồng bộ công khai trên Weights & Biases với tag riêng `["lab2-empirics", "stress-test", "poster"]` tại run **[`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx)**, và đóng gói tài nguyên 300 DPI phục vụ thiết kế Poster A2 tại [docs/Canva_Poster_Kit_STUDD.md](docs/Canva_Poster_Kit_STUDD.md) cùng thư mục `results/poster_assets/`.
+
+### 6.1. Hai hạn chế cốt lõi đưa lên Poster (Lý thuyết ↔ Thực nghiệm)
+1. **Hạn chế 1 — Điểm mù cấu trúc trước *Pure Real Concept Drift* ($P(X)$ cố định, $P(Y \mid X)$ biến đổi):**
+   * *Lý thuyết:* Khi $T$ và $S$ đóng băng trong pha giám sát, sai số bắt chước $L_t = \mathbb{I}(T(x_t) \neq S(x_t))$ độc lập hoàn toàn với nhãn thật $Y_t$, nên $\mathbb{E}_{P_t}[L_t] = \int \mathbb{I}(T(x) \neq S(x)) \, dP_t(x)$ bất biến dưới Pure Real Concept Drift.
+   * *Thực nghiệm ([stress1a_pure_real_drift.csv](results/stress_test/stress1a_pure_real_drift.csv), W&B [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx)):* Trên luồng $N=8,000, W=500, X \sim \mathcal{N}(0, I_6)$ cố định (3 seeds `42–44`, cặp `XGB/RF`), xoay siêu phẳng quyết định $\theta \in [0^\circ, 180^\circ]$: `STUDD` kích hoạt **`0.0` cảnh báo** trên mọi góc xoay ($\mathbb{E}[L_t] \approx 0.043$, $\Delta\bar{L} = -0.0005$), Post-Drift Kappa sụp đổ xuống **`-0.829`** (trùng khớp `BL-st`), trong khi `SS` phát hiện ngay và hồi phục về **`+0.641`**.
+   * *Hướng tương lai 1:* **Hybrid Active-Auditing Trigger** (kết hợp lấy mẫu nhãn chủ động ngân sách siêu nhỏ 1–2% gần biên quyết định để kiểm tra trực tiếp $P(Y \mid X)$).
+2. **Hạn chế 2 — *Idempotent Mimicry Trap* & Độ lệch năng lực cặp $T$–$S$:**
+   * *Lý thuyết:* Tiêu chí Mục 5.6.2 chọn $S$ thuần túy theo độ khớp validation 70/30 cao nhất dẫn đến nghiệm suy biến $S(x) \equiv T(x) \Rightarrow L_t \equiv 0$ trên các cặp đồng họ tất định/trùng seed, vô hiệu hóa Page–Hinkley ngay cả khi có Covariate Shift mạnh.
+   * *Thực nghiệm ([stress2_ts_matrix_insectsabrupt.csv](results/stress_test/stress2_ts_matrix_insectsabrupt.csv), W&B [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx) & [`yiouyosl`](https://wandb.ai/lgkai-hcmus/STUDD/runs/yiouyosl)):* Ma trận ablation 5×5 trên benchmark thật `InsectsAbrupt` ($N=5,325, W=500$) xác nhận `XGB/XGB` (`ValFidelity=1.000`), `RF/RF same seed` (`1.000`), `NB/NB` (`0.941`) và `DT/DT` (`0.883`) đều đạt **`0` cảnh báo** ($\Delta\text{Kappa}=0.000$), trong khi cặp khác họ **`XGB/RF`** (`ValFidelity=0.932`) đạt **`1` cảnh báo** và **Kappa cao nhất toàn bảng (`0.8031`, `+0.185` so với `XGB/XGB`)**.
+   * *Hướng tương lai 2:* **Diversity-Constrained Student Selection** (ràng buộc chọn $S$ khác họ mô hình với $T$ hoặc áp đặt regularization/subsampling có kiểm soát).
+
+### 6.2. Hạn chế thứ 3 đã chứng minh (mô tả tại `README.md` theo quy định Lab Book)
+* **Độ mong manh về cài đặt của Page–Hinkley & sai lệch cỡ cửa sổ (`W = 2000` vs. `W = 1000`):**
+  * *Bằng chứng ([original_code_comparison_table.csv](results/original_code_comparison_table.csv), [seed_and_detector_ablation.csv](results/seed_and_detector_ablation.csv), W&B [`yiouyosl`](https://wandb.ai/lgkai-hcmus/STUDD/runs/yiouyosl)):* Việc có/không cắt dưới `max(0.0, ...)` trong Page–Hinkley với $\alpha = 0.9999$ làm Kappa trên `Sensors` biến thiên mạnh từ `0.2684` (35 alarms) lên **`0.5526`** (73 alarms); đồng thời chênh lệch `W=2000` (văn bản Mục 5.7) so với `W=1000` (mã nguồn tác giả `vcerqueira/studd`) làm chi phí nhãn trên các luồng lớn chênh ~2× (ví dụ `Powersupply`: `0.134` vs. `0.067`; `Posture`: `0.147` vs. `0.047`).
+
+### 6.3. Lệnh tái chạy Lab 2 & sinh toàn bộ tài nguyên Poster
+```bash
+# 1. Chạy toàn bộ Stress Tests 1 & 2 và xuất biểu đồ 300 DPI (thêm --wandb để đồng bộ W&B)
+python experiments/stress_test.py --wandb
+
+# 2. Sinh sơ đồ kiến trúc, biểu đồ điểm mạnh và QR Codes 300 DPI cho Canva
+python experiments/generate_poster_assets.py
+```
+
+---
 
 ## Dataset branch snapshot
 
