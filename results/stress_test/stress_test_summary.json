@@ -1,0 +1,9 @@
+{
+  "stress1a_studd_180deg_post_kappa": -0.8291142320805971,
+  "stress1a_studd_180deg_alarms": 0.0,
+  "stress1a_ss_180deg_post_kappa": 0.6407649244790653,
+  "stress1b_studd_4.5sigma_false_alarms": 0.3333333333333333,
+  "stress2_best_pair": "XGB/RF",
+  "stress2_best_kappa": 0.8030532815463403,
+  "wandb_url": "https://forge.coreweave.com/wandb/lgkai-hcmus/STUDD/runs/b65abjmx"
+}
