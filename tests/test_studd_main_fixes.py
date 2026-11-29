@@ -80,74 +80,39 @@ class TestStuddMainFixes(unittest.TestCase):
                 py_compile.compile(str(py_file), cfile=cfile, doraise=True)
 
     def test_page_hinkley_no_false_alarm_after_loss_drop(self) -> None:
-        """Test 2: Fixed Page-Hinkley (both copies identical) yields 0 false alarms after loss drop."""
-        main_det_path = REPO_ROOT / "src" / "detector.py"
-        khoa_det_path = REPO_ROOT / "src" / "khoa" / "detector.py"
+        """Test 2: Page-Hinkley yields 0 false alarms after loss drops."""
+        mod = _load_module_from_path("_test_detector", REPO_ROOT / "src" / "detector.py")
+        det = mod.PageHinkley(delta=0.001, threshold=50.0, alpha=0.9999, min_instances=30)
 
-        self.assertEqual(
-            main_det_path.read_bytes(),
-            khoa_det_path.read_bytes(),
-            "src/detector.py and src/khoa/detector.py must be byte-identical.",
-        )
-
-        for label, det_path in (("src.detector", main_det_path), ("src.khoa.detector", khoa_det_path)):
-            with self.subTest(module=label):
-                mod = _load_module_from_path(f"_test_{label.replace('.', '_')}", det_path)
-                det = mod.PageHinkley(delta=0.001, threshold=50.0, alpha=0.9999, min_instances=30)
-
-                alarms = 0
-                for _ in range(200):
-                    drift, stat = det.update(0.5)
-                    self.assertGreaterEqual(stat, 0.0)
-                    self.assertEqual(det.min_sum_deviation, 0.0)
-                    if drift:
-                        alarms += 1
-
-                for _ in range(25_000):
-                    drift, stat = det.update(0.05)
-                    self.assertGreaterEqual(stat, 0.0)
-                    self.assertGreaterEqual(det.sum_deviation, 0.0)
-                    self.assertEqual(det.min_sum_deviation, 0.0)
-                    if drift:
-                        alarms += 1
-
-                self.assertEqual(
-                    alarms,
-                    0,
-                    f"{label}.PageHinkley fired {alarms} spurious false alarm(s) on stationary post-drop stream.",
-                )
+        for value, count in ((0.5, 200), (0.05, 25_000)):
+            for _ in range(count):
+                drift, stat = det.update(value)
+                self.assertGreaterEqual(stat, 0.0)
+                self.assertGreaterEqual(det.sum_deviation, 0.0)
+                self.assertEqual(det.min_sum_deviation, 0.0)
+                self.assertFalse(drift)
 
     def test_page_hinkley_detects_abrupt_drift(self) -> None:
         """Test 3: Fixed Page-Hinkley detects abrupt drift and resets internal state cleanly."""
-        det_paths = (
-            ("src.detector", REPO_ROOT / "src" / "detector.py"),
-            ("src.khoa.detector", REPO_ROOT / "src" / "khoa" / "detector.py"),
-        )
-        for label, det_path in det_paths:
-            with self.subTest(module=label):
-                mod = _load_module_from_path(f"_test_drift_{label.replace('.', '_')}", det_path)
-                det = mod.PageHinkley(delta=0.001, threshold=50.0, alpha=0.9999, min_instances=30)
+        mod = _load_module_from_path("_test_drift_detector", REPO_ROOT / "src" / "detector.py")
+        det = mod.PageHinkley(delta=0.001, threshold=50.0, alpha=0.9999, min_instances=30)
 
-                for step in range(200):
-                    drift, stat = det.update(0.0)
-                    self.assertFalse(drift, f"Unexpected alarm during stationary phase at step {step}")
-                    self.assertEqual(stat, 0.0)
+        for step in range(200):
+            drift, stat = det.update(0.0)
+            self.assertFalse(drift, f"Unexpected alarm during stationary phase at step {step}")
+            self.assertEqual(stat, 0.0)
 
-                detected = False
-                alarm_stat = 0.0
-                for _ in range(200):
-                    drift, stat = det.update(1.0)
-                    if drift:
-                        detected = True
-                        alarm_stat = stat
-                        break
+        for _ in range(200):
+            drift, stat = det.update(1.0)
+            if drift:
+                break
 
-                self.assertTrue(detected, f"{label}.PageHinkley failed to detect abrupt drift.")
-                self.assertGreater(alarm_stat, 50.0)
-                self.assertEqual(det.sample_count, 0)
-                self.assertEqual(det.sum_deviation, 0.0)
-                self.assertEqual(det.running_mean, 0.0)
-                self.assertEqual(det.min_sum_deviation, 0.0)
+        self.assertTrue(drift, "PageHinkley failed to detect abrupt drift.")
+        self.assertGreater(stat, 50.0)
+        self.assertEqual(det.sample_count, 0)
+        self.assertEqual(det.sum_deviation, 0.0)
+        self.assertEqual(det.running_mean, 0.0)
+        self.assertEqual(det.min_sum_deviation, 0.0)
 
     def test_khoa_runner_and_notebooks_separate_teacher_student_seeds(self) -> None:
         """Test 4: Khoa runner and all 6 notebooks pass distinct seeds (seed vs seed + 100)."""

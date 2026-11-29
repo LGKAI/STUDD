@@ -41,7 +41,7 @@ python3 experiments/stress_test.py
 
 ## Sáu dataset của Khoa
 
-`build_khoa_kaggle_notebooks.py` đóng gói các notebook thành job cho Kaggle CLI. Trình chạy `reproduce_khoa_6datasets.py` dùng các module trong `src/khoa/` từ [nhánh của Đạt tại revision cố định](https://github.com/LGKAI/STUDD/tree/00834c380c32ff41ed7746d41e949babe3aca658).
+`build_khoa_kaggle_notebooks.py` đóng gói các notebook và module STUDD dùng chung trong `src/` thành job cho Kaggle CLI. Trình chạy `reproduce_khoa_6datasets.py` dùng cùng các module đó. [Revision tái lập gốc](https://github.com/LGKAI/STUDD/tree/00834c380c32ff41ed7746d41e949babe3aca658) được ghi trong cấu hình của các kết quả đã công bố.
 
 ```bash
 python3 experiments/build_khoa_kaggle_notebooks.py --output /tmp/khoa-kaggle-ten

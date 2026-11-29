@@ -64,8 +64,7 @@ Project1_STUDD/
 │   ├── studd.py                      # Module 2: Kiến trúc Teacher - Student & mô hình Bảng 2
 │   ├── data_loader.py                # Module 3: Bộ nạp luồng tự động từ HF/USP/OpenML
 │   ├── baselines.py                  # 10 phương pháp đối sánh và độ đo cảnh báo
-│   ├── models.py                     # Mô hình và cấu hình của Khánh
-│   └── khoa/                         # Phiên bản mã chạy đã dùng cho kết quả của Khoa
+│   └── models.py                     # Cấu hình mô hình Bảng 2 cho các kịch bản tái lập
 ├── experiments/                      # Kịch bản chạy thực nghiệm (Reproduction & Stress Testing)
 │   ├── reproduce.py                  # Kịch bản tái hiện cơ bản (3 luồng)
 │   ├── reproduce_dat_6datasets.py    # Kịch bản tái hiện đầy đủ 10 phương pháp trên 6 bộ (cap 150k)
@@ -80,7 +79,8 @@ Project1_STUDD/
 │   ├── extract_full_alarms_and_figs.py # Tổng hợp Bảng 5 cảnh báo 19 bộ & Hình 7-8
 │   ├── run_sensitivity_rq3.py        # Quét lưới l_access × l_delay (Hình 14, RQ3)
 │   ├── compare_original_code_protocols.py # Đối chiếu Protocol A/B & ablation seed/detector
-│   └── stress_test.py                # Kịch bản kiểm thử chịu tải và phản biện lý thuyết
+│   ├── stress_test.py                # Kiểm thử và phản biện thực nghiệm Lab 2
+│   └── generate_poster_assets.py     # Sơ đồ, biểu đồ điểm mạnh và mã QR cho poster
 ├── notebooks/                        # Notebook tổng hợp Full Scope & các notebook của Khoa
 ├── results/                          # Bảng CSV kết quả, report chung và biểu đồ 300 DPI
 │   ├── README.md                     # Report tổng hợp & phân tích độ lệch 19 bộ dữ liệu
@@ -89,11 +89,13 @@ Project1_STUDD/
 ├── tests/                            # Kiểm thử tự động xác minh các bản vá cốt lõi & Full Scope
 │   ├── test_studd_main_fixes.py      # Bộ kiểm thử tích hợp cho nhánh main (7 tests)
 │   └── test_full_scope_analytics.py  # Bộ kiểm thử Full Scope Analytics, Bảng 5 & RQ3 (5 tests)
-├── docs/                             # Bài báo gốc STUDD và báo cáo kiểm tra 19 bộ dữ liệu
+├── docs/                             # Bài báo, hướng dẫn đồ án, slide và tài liệu poster
 ├── .gitignore                        # Cấu hình bỏ qua môi trường ảo, cache nặng và tài liệu nháp
 ├── requirements.txt                  # Thư viện cho các script thực nghiệm
 └── README.md                         # Tài liệu giới thiệu đề tài, hướng dẫn và bảng ánh xạ W&B
 ```
+
+Mọi kịch bản thực nghiệm dùng mã triển khai chung trong `src/`. Các thư mục theo thành viên trong `notebooks/` và `results/` lưu notebook, cấu hình và kết quả theo nguồn thực nghiệm.
 
 ---
 

@@ -6,19 +6,22 @@ import json
 from pathlib import Path
 
 
-paths = [
-    'src/khoa/__init__.py', 'src/khoa/baselines.py', 'src/khoa/detector.py', 'src/khoa/studd.py',
-    'experiments/reproduce_khoa_6datasets.py',
-]
-bundle = {path: Path(path).read_text() for path in paths}
-# The standalone Kaggle package contains only src.khoa.
-bundle["src/__init__.py"] = '"""Standalone package for the Khoa Kaggle runner."""\n'
+repo_root = Path(__file__).resolve().parents[1]
+paths = (
+    "src/baselines.py",
+    "src/detector.py",
+    "src/studd.py",
+    "experiments/reproduce_khoa_6datasets.py",
+)
+bundle = {path: (repo_root / path).read_text(encoding="utf-8") for path in paths}
+# Kaggle receives its data from the notebook, so the bundle needs no data loader.
+bundle["src/__init__.py"] = '"""Shared STUDD modules bundled for Kaggle."""\n'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--output", type=Path, required=True)
 base = parser.parse_args().output
-for notebook in sorted(Path('notebooks/khoa').glob('*.ipynb')):
+for notebook in sorted((repo_root / "notebooks" / "khoa").glob("*.ipynb")):
     slug = notebook.stem[3:]
-    source = json.loads(notebook.read_text())
+    source = json.loads(notebook.read_text(encoding="utf-8"))
     config = {}
     for line in source['cells'][2]['source']:
         if line.startswith('class '):
@@ -64,7 +67,7 @@ evaluate_dataset(
         {'cell_type':'markdown','id':'intro','metadata':{},'source':[f'# {name} · 10 phương pháp STUDD']},
         make_cell(install, 'dependencies'), setup, load, make_cell(run_cell, 'evaluation'),
     ]
-    (target / notebook.name).write_text(json.dumps(source,ensure_ascii=False))
+    (target / notebook.name).write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
     sources = ['phmchnkhoa/studd-arabic-benchmark-inputs'] if slug in ('arabic','arabic-shuffled') else []
     metadata = {
         'id':f'phmchnkhoa/studd-{slug}-10-methods-khoa',
@@ -73,5 +76,5 @@ evaluate_dataset(
         'enable_gpu':False, 'enable_tpu':False, 'enable_internet':True,
         'dataset_sources':sources, 'competition_sources':[], 'kernel_sources':[],
     }
-    (target/'kernel-metadata.json').write_text(json.dumps(metadata))
+    (target / "kernel-metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
     print(slug, name)

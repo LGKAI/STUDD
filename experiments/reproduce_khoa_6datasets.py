@@ -13,10 +13,11 @@ from time import sleep
 
 import numpy as np
 import pandas as pd
+from xgboost import __version__ as xgboost_version
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.khoa.baselines import ALL_METHODS, evaluate_all_10_methods
-from src.khoa.studd import create_learner
+from src.baselines import ALL_METHODS, evaluate_all_10_methods
+from src.studd import create_learner
 
 PAPER_ORDER = ("STUDD", "BL-st", "BL-ret", "SS", "DSS", "WS", "DWS", "OS", "OF", "FF")
 PAPER_TABLES = {
@@ -107,7 +108,10 @@ def evaluate_dataset(X, y, *, dataset, slug, teacher, student, window, seed, sou
         "source_url": source, "source_sha256": checksum,
         "detector": "dat-6datasets PageHinkley", "delta": DELTA, "ph_threshold": PH_THRESHOLD,
         "ks_alpha": KS_ALPHA, "baseline_revision": BASELINE_REVISION,
-        "versions": {p: version(p) for p in ("numpy", "pandas", "scipy", "scikit-learn", "xgboost")},
+        "versions": {
+            **{p: version(p) for p in ("numpy", "pandas", "scipy", "scikit-learn")},
+            "xgboost": xgboost_version,
+        },
     }
     (output / f"{slug}_config.json").write_text(json.dumps(config, indent=2) + "\n")
     print(comparison[["Method", "Our_Kappa", "Paper_Kappa", "Alarms"]].to_string(index=False))
