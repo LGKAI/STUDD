@@ -25,11 +25,11 @@ data/*.parquet
 data/*.npz
 data/cache/
 data/openml_cache/
-!data/.gitkeep
 
-# 7. File rác hệ điều hành
+# 7. File rác hệ điều hành & file tạm Office
 .DS_Store
 Thumbs.db
+~$*
 # 8. Tài liệu nội bộ & kế hoạch cá nhân / khóa bí mật (không push lên GitHub)
 wandb_author_key
 Slide STUDD.pdf

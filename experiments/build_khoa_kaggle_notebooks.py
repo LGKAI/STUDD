@@ -19,7 +19,7 @@ bundle["src/__init__.py"] = '"""Shared STUDD modules bundled for Kaggle."""\n'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--output", type=Path, required=True)
 base = parser.parse_args().output
-for notebook in sorted((repo_root / "notebooks" / "khoa").glob("*.ipynb")):
+for notebook in sorted((repo_root / "notebooks").glob("0[1-6]-*.ipynb")):
     slug = notebook.stem[3:]
     source = json.loads(notebook.read_text(encoding="utf-8"))
     config = {}

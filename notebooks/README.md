@@ -16,12 +16,12 @@ Mỗi notebook chạy **BL-st** và **STUDD** trên một bộ dữ liệu. Cặ
 
 | Notebook | Teacher / Student | Mẫu train đầu | Mẫu đánh giá | Nguồn chạy |
 | --- | --- | ---: | ---: | --- |
-| [01 InsectsAbrupt](khoa/01-insects-abrupt.ipynb) | RF / RF | 500 | 4.825 | Hugging Face |
-| [02 Insects](khoa/02-insects.ipynb) | XGB / XGB | 500 | 4.825 | Hugging Face |
-| [03 Keystroke](khoa/03-keystroke.ipynb) | XGB / RF | 500 | 1.100 | Hugging Face |
-| [04 Arabic](khoa/04-arabic.ipynb) | XGB / XGB | 2.000 | 6.800 | Kaggle Dataset riêng tư |
-| [05 ArabicShuffled](khoa/05-arabic-shuffled.ipynb) | RF / RF | 2.000 | 6.800 | Kaggle Dataset riêng tư |
-| [06 Posture](khoa/06-posture.ipynb) | XGB / RF | 2.000 | 148.000 | Hugging Face |
+| [01 InsectsAbrupt](01-insects-abrupt.ipynb) | RF / RF | 500 | 4.825 | Hugging Face |
+| [02 Insects](02-insects.ipynb) | XGB / XGB | 500 | 4.825 | Hugging Face |
+| [03 Keystroke](03-keystroke.ipynb) | XGB / RF | 500 | 1.100 | Hugging Face |
+| [04 Arabic](04-arabic.ipynb) | XGB / XGB | 2.000 | 6.800 | Kaggle Dataset riêng tư |
+| [05 ArabicShuffled](05-arabic-shuffled.ipynb) | RF / RF | 2.000 | 6.800 | Kaggle Dataset riêng tư |
+| [06 Posture](06-posture.ipynb) | XGB / RF | 2.000 | 148.000 | Hugging Face |
 
 ### Chạy trên Kaggle
 

@@ -147,7 +147,7 @@ class TestStuddMainFixes(unittest.TestCase):
             f"Expected distinct Teacher/Student seeds ['seed', 'seed + 100'], got {learner_seeds}",
         )
 
-        notebook_paths = sorted((REPO_ROOT / "notebooks" / "khoa").glob("0[1-6]-*.ipynb"))
+        notebook_paths = sorted((REPO_ROOT / "notebooks").glob("0[1-6]-*.ipynb"))
         self.assertEqual(len(notebook_paths), 6, f"Expected 6 Khoa notebooks, found {len(notebook_paths)}")
 
         for nb_path in notebook_paths:

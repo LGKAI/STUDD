@@ -1,6 +1,6 @@
 # Kịch bản chạy thực nghiệm
 
-Thư mục `experiments/` chứa các kịch bản tái hiện thực nghiệm, tổng hợp kết quả và trực quan hóa trên toàn bộ 19 bộ dữ liệu của STUDD. Dữ liệu luồng được nạp tự động trực tiếp khi chạy thông qua `src/data_loader.py` (và các nguồn đã ghim trong `notebooks/khoa/`).
+Thư mục `experiments/` chứa các kịch bản tái hiện thực nghiệm, tổng hợp kết quả và trực quan hóa trên toàn bộ 19 bộ dữ liệu của STUDD. Dữ liệu luồng được nạp tự động trực tiếp khi chạy thông qua `src/data_loader.py` (và các nguồn đã ghim trong `notebooks/01-*.ipynb`–`06-*.ipynb`).
 
 ## Danh sách kịch bản
 
@@ -20,6 +20,7 @@ Thư mục `experiments/` chứa các kịch bản tái hiện thực nghiệm, 
 | `compare_original_code_protocols.py` | Đối chiếu có kiểm soát Protocol A (Paper-Text) vs Protocol B (Author-Code Audit) & ablation seed/detector. |
 | `reproduce.py` | Kịch bản tái hiện cơ bản trên 3 luồng chuẩn để kiểm tra nhanh pipeline. |
 | `stress_test.py` | Kịch bản kiểm thử chịu tải và phản biện lý thuyết (Lab 2). |
+| `generate_poster_assets.py` | Sinh sơ đồ kiến trúc, biểu đồ điểm mạnh và mã QR 300 DPI cho poster tại `results/poster_assets/`. |
 
 ## Lệnh chạy nhanh
 

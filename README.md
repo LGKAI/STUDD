@@ -89,13 +89,13 @@ Project1_STUDD/
 ├── tests/                            # Kiểm thử tự động xác minh các bản vá cốt lõi & Full Scope
 │   ├── test_studd_main_fixes.py      # Bộ kiểm thử tích hợp cho nhánh main (7 tests)
 │   └── test_full_scope_analytics.py  # Bộ kiểm thử Full Scope Analytics, Bảng 5 & RQ3 (5 tests)
-├── docs/                             # Bài báo, hướng dẫn đồ án, slide và tài liệu poster
+├── docs/                             # Bài báo, hướng dẫn đồ án, slide.pptx và poster.pptx
 ├── .gitignore                        # Cấu hình bỏ qua môi trường ảo, cache nặng và tài liệu nháp
 ├── requirements.txt                  # Thư viện cho các script thực nghiệm
 └── README.md                         # Tài liệu giới thiệu đề tài, hướng dẫn và bảng ánh xạ W&B
 ```
 
-Mọi kịch bản thực nghiệm dùng mã triển khai chung trong `src/`. Các thư mục theo thành viên trong `notebooks/` và `results/` lưu notebook, cấu hình và kết quả theo nguồn thực nghiệm.
+Mọi kịch bản thực nghiệm dùng mã triển khai chung trong `src/`. Thư mục `notebooks/` lưu notebook tổng hợp Full Scope cùng 6 notebook Kaggle của Khoa, còn các thư mục con theo thành viên trong `results/` lưu cấu hình và kết quả từng nguồn thực nghiệm.
 
 ---
 
@@ -206,7 +206,7 @@ Các bảng lịch sử trong `results/stress_test/` đối chiếu được v�
 * **Stress Test 1A (Pure Real Concept Drift):** [`lmakbofe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/lmakbofe)
 * **Stress Test 1B (Virtual Drift Control):** [`j3cut8xe`](https://wandb.ai/lgkai-hcmus/STUDD/runs/j3cut8xe)
 * **Stress Test 2 (5×5 Teacher–Student Ablation trên `InsectsAbrupt`):** [`9ejkapca`](https://wandb.ai/lgkai-hcmus/STUDD/runs/9ejkapca)
-* *(Run tổng hợp Lab 2: [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx))* · Bộ tài nguyên 300 DPI phục vụ thiết kế Poster A2 tại [docs/Canva_Poster_Kit_STUDD.md](docs/Canva_Poster_Kit_STUDD.md) và `results/poster_assets/`.
+* *(Run tổng hợp Lab 2: [`b65abjmx`](https://wandb.ai/lgkai-hcmus/STUDD/runs/b65abjmx))* · Poster cuối kỳ tại [docs/poster.pptx](docs/poster.pptx) và tài nguyên 300 DPI tại `results/poster_assets/`.
 
 ### 6.1. Hai hạn chế cốt lõi đưa lên Poster (Lý thuyết ↔ Thực nghiệm)
 1. **Hạn chế 1 — Điểm mù cấu trúc trước *Pure Real Concept Drift* ($P(X)$ cố định, $P(Y \mid X)$ biến đổi):**
