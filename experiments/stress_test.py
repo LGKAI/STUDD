@@ -421,6 +421,7 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
     plt.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["Helvetica", "Arial", "DejaVu Sans"],
+        "mathtext.fontset": "stix",
         "axes.edgecolor": "#CBD5E1",
         "axes.linewidth": 1.0,
     })
@@ -466,15 +467,15 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
     studd_180 = agg[(agg["method"] == "STUDD") & (agg["theta_deg"] == 180)].iloc[0]
     ss_180 = agg[(agg["method"] == "SS") & (agg["theta_deg"] == 180)].iloc[0]
     ax1.annotate(
-        f"STUDD: 0 alarms (ΔE[L_t] = -0.0005)\nPost-Kappa = {studd_180['kappa_mean']:+.2f}\n(Identical to static BL-st!)",
+        f"STUDD: 0 alarms ($\\Delta\\mathbb{{E}}[L_t] = -0.0005$)\nPost-Kappa $= {studd_180['kappa_mean']:+.2f}$\n(Identical to static BL-st!)",
         xy=(150, agg[(agg["method"] == "STUDD") & (agg["theta_deg"] == 150)]["kappa_mean"].values[0]),
-        xytext=(104, -0.16),
-        fontsize=8.8, fontweight="bold", color=COLORS["STUDD"],
+        xytext=(100, -0.16),
+        fontsize=8.9, fontweight="bold", color=COLORS["STUDD"],
         bbox=dict(boxstyle="round,pad=0.30", facecolor="#FEF2F2", edgecolor=COLORS["STUDD"], lw=1.2),
         arrowprops=dict(arrowstyle="->", color=COLORS["STUDD"], lw=1.5),
     )
     ax1.annotate(
-        f"SS detects & recovers\n(Post-Kappa = {ss_180['kappa_mean']:+.2f})",
+        f"SS detects & recovers\n(Post-Kappa $= {ss_180['kappa_mean']:+.2f}$)",
         xy=(180, ss_180["kappa_mean"]),
         xytext=(92, 0.34),
         fontsize=9.0, fontweight="bold", color=COLORS["SS"],
@@ -482,8 +483,8 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
         arrowprops=dict(arrowstyle="->", color=COLORS["SS"], lw=1.4),
     )
 
-    ax1.set_title("(a) Pure Real Concept Drift: P(X) Fixed, P(Y|X) Rotated by θ", fontsize=11.3, fontweight="bold", color=COLORS["NAVY"], pad=10)
-    ax1.set_xlabel("Hyperplane Rotation Angle θ (degrees)", fontsize=10.3, fontweight="bold", color="#334155")
+    ax1.set_title(r"(a) Pure Real Concept Drift: $P(X)$ Fixed, $P(Y \mid X)$ Rotated by $\theta$", fontsize=11.3, fontweight="bold", color=COLORS["NAVY"], pad=10)
+    ax1.set_xlabel(r"Hyperplane Rotation Angle $\theta$ (degrees)", fontsize=10.3, fontweight="bold", color="#334155")
     ax1.set_ylabel("Post-Drift Cohen's Kappa", fontsize=10.3, fontweight="bold", color="#334155")
     ax1.set_xticks([0, 30, 60, 90, 120, 150, 180])
     ax1.set_ylim(-1.05, 1.02)
@@ -513,25 +514,25 @@ def plot_issue1_figure(df_1a: pd.DataFrame, df_1b: pd.DataFrame, out_path: Path)
     ax2.plot(
         studd_sub["theta_deg"], studd_sub["post_L"],
         color=COLORS["STUDD"], marker="s", lw=2.8, markersize=6.5,
-        label="STUDD Mimicry Loss E[L_t] (Post-Drift)",
+        label=r"STUDD Mimicry Loss $\mathbb{E}[L_t]$ (Post-Drift)",
     )
     ax2.plot(
         studd_sub["theta_deg"], studd_sub["pre_L"],
         color=COLORS["BL-st"], linestyle="--", lw=1.8,
-        label="STUDD Mimicry Loss E[L_t] (Pre-Drift)",
+        label=r"STUDD Mimicry Loss $\mathbb{E}[L_t]$ (Pre-Drift)",
     )
 
     ax2.annotate(
-        f"E[L_t] stays flat ≈ {studd_sub['post_L'].mean():.3f}\n(ΔL = -0.0005 => PH cannot fire)",
+        f"$\\mathbb{{E}}[L_t]$ stays flat $\\approx {studd_sub['post_L'].mean():.3f}$\n($\\Delta\\bar{{L}} = -0.0005 \\Rightarrow$ PH cannot fire)",
         xy=(120, studd_sub["post_L"].mean()),
-        xytext=(54, 0.23),
-        fontsize=8.7, fontweight="bold", color=COLORS["STUDD"],
+        xytext=(50, 0.23),
+        fontsize=8.9, fontweight="bold", color=COLORS["STUDD"],
         bbox=dict(boxstyle="round,pad=0.30", facecolor="#FEF2F2", edgecolor=COLORS["STUDD"], lw=1.1),
         arrowprops=dict(arrowstyle="->", color=COLORS["STUDD"], lw=1.4),
     )
 
-    ax2.set_title("(b) Surrogate Invariance: True Error Explodes, E[L_t] Flat", fontsize=11.3, fontweight="bold", color=COLORS["NAVY"], pad=10)
-    ax2.set_xlabel("Hyperplane Rotation Angle θ (degrees)", fontsize=10.3, fontweight="bold", color="#334155")
+    ax2.set_title(r"(b) Surrogate Invariance: True Error Explodes, $\mathbb{E}[L_t]$ Flat", fontsize=11.3, fontweight="bold", color=COLORS["NAVY"], pad=10)
+    ax2.set_xlabel(r"Hyperplane Rotation Angle $\theta$ (degrees)", fontsize=10.3, fontweight="bold", color="#334155")
     ax2.set_ylabel("Error / Disagreement Rate", fontsize=10.3, fontweight="bold", color="#334155")
     ax2.set_xticks([0, 30, 60, 90, 120, 150, 180])
     ax2.set_ylim(0.0, 1.02)
@@ -549,6 +550,7 @@ def plot_issue2_figure(df_2: pd.DataFrame, out_path: Path) -> None:
     plt.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["Helvetica", "Arial", "DejaVu Sans"],
+        "mathtext.fontset": "stix",
     })
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6), gridspec_kw={"width_ratios": [1.15, 1.25]})
@@ -579,15 +581,15 @@ def plot_issue2_figure(df_2: pd.DataFrame, out_path: Path) -> None:
         rect = patches.Rectangle((i, i), 1, 1, fill=False, edgecolor=COLORS["STUDD"], lw=2.3)
         ax1.add_patch(rect)
 
-    ax1.set_title("(a) 5×5 Teacher × Student Ablation (InsectsAbrupt)", fontsize=11.2, fontweight="bold", color=COLORS["NAVY"], pad=10)
-    ax1.set_xlabel("Student Model (S, seed=142)", fontsize=10.2, fontweight="bold", color="#334155")
-    ax1.set_ylabel("Teacher Model (T, seed=42)", fontsize=10.2, fontweight="bold", color="#334155")
+    ax1.set_title(r"(a) $5 \times 5$ Teacher $\times$ Student Ablation (InsectsAbrupt)", fontsize=11.2, fontweight="bold", color=COLORS["NAVY"], pad=10)
+    ax1.set_xlabel(r"Student Model ($S$, seed $= 142$)", fontsize=10.2, fontweight="bold", color="#334155")
+    ax1.set_ylabel(r"Teacher Model ($T$, seed $= 42$)", fontsize=10.2, fontweight="bold", color="#334155")
 
     # --- Panel B: Trade-off Scatter (Val Mimicry Fidelity vs. Overall Kappa) ---
     regime_style = {
-        "Heterogeneous": {"color": COLORS["GOOD"], "marker": "o", "s": 90, "label": "Heterogeneous (T ≠ S)"},
-        "Same-Family (Diff Seed)": {"color": COLORS["OS"], "marker": "s", "s": 100, "label": "Same-Family (T=S, diff seed)"},
-        "Same-Family (Same Seed)": {"color": COLORS["STUDD"], "marker": "X", "s": 140, "label": "Same-Family (T=S, same seed 42/42)"},
+        "Heterogeneous": {"color": COLORS["GOOD"], "marker": "o", "s": 90, "label": r"Heterogeneous ($T \neq S$)"},
+        "Same-Family (Diff Seed)": {"color": COLORS["OS"], "marker": "s", "s": 100, "label": r"Same-Family ($T = S$, diff seed)"},
+        "Same-Family (Same Seed)": {"color": COLORS["STUDD"], "marker": "X", "s": 140, "label": r"Same-Family ($T = S$, same seed 42/42)"},
     }
 
     # Tô vùng Dead Zone (Val Fidelity > 0.94 & 0 alarms)
